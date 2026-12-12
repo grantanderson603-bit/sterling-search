@@ -114,7 +114,7 @@ model SavedItem {
   url              String?   @db.Text
   contentText      String?   @db.Text
   fileKey          String?
-  fileSize         Int?
+  fileSize         Float?
   embedding        Float[]
   hash             String?
   topics           String[]
