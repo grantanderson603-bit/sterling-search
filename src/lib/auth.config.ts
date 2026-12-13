@@ -17,7 +17,7 @@ export const authConfig = {
       const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
       const proto = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(':', '');
       const origin = host ? `${proto}://${host}` : request.nextUrl.origin;
-      if (pathname === '/login') {
+      if (pathname === '/login' || pathname === '/signup') {
         // Already signed in? Skip the login screen.
         if (signedIn) return Response.redirect(new URL('/', origin));
         return true;

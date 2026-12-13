@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from '../ui/Icon';
 import { SEED_TOPICS, SEED_MEMORIES, SEED_SPACES } from '@/lib/seed-data';
@@ -55,6 +56,13 @@ interface SidebarProps {
 
 export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed, mobileOpen, onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const [me, setMe] = useState<{ name?: string | null; email?: string | null }>({});
+  useEffect(() => {
+    fetch('/api/auth/session')
+      .then(r => (r.ok ? r.json() : null))
+      .then(s => { if (s?.user) setMe({ name: s.user.name, email: s.user.email }); })
+      .catch(() => {});
+  }, []);
 
   const handleClick = (href: string, e: React.MouseEvent) => {
     onNavigate?.();
@@ -101,10 +109,10 @@ export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed, mobileOpen, 
 
       <div style={{ flex: 1 }} />
       <div style={{ padding: '10px 16px', borderTop: '0.5px solid var(--line-soft)', display: collapsed ? 'none' : 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 24, height: 24, background: 'var(--bg-2)', border: '0.5px solid var(--line-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: 11, flexShrink: 0 }}>W</div>
+        <div style={{ width: 24, height: 24, background: 'var(--bg-2)', border: '0.5px solid var(--line-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: 11, flexShrink: 0 }}>{(me.name || me.email || '?').charAt(0).toUpperCase()}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 11.5, fontWeight: 500 }}>Will Sterling</div>
-          <div className="mono dim" style={{ fontSize: 10 }}>will@sterling.app · pro</div>
+          <div style={{ fontSize: 11.5, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.name || 'Signed in'}</div>
+          <div className="mono dim" style={{ fontSize: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.email}</div>
         </div>
         <a href="/api/auth/signout" className="mono dim" style={{ fontSize: 10, textDecoration: 'underline', color: 'inherit' }}>
           Sign out

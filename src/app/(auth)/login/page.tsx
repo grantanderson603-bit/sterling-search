@@ -5,8 +5,8 @@ import { signIn } from 'next-auth/react';
 import { Icon } from '@/components/ui/Icon';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('will@sterling.app');
-  const [password, setPassword] = useState('sterling123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -16,7 +16,7 @@ export default function LoginPage() {
     setErr('');
     const res = await signIn('credentials', { email, password, redirect: false });
     setLoading(false);
-    if (res?.error) { setErr('Invalid email or password.'); return; }
+    if (res?.error) { setErr('Wrong email or password.'); return; }
     // Go back to the page that sent us here (same-site paths only), with a full load
     // so the middleware sees the new session cookie.
     const cb = new URLSearchParams(window.location.search).get('callbackUrl') || '/';
@@ -40,6 +40,7 @@ export default function LoginPage() {
             <span className="mono uppercase tiny dim">Email</span>
             <input
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -50,6 +51,7 @@ export default function LoginPage() {
             <span className="mono uppercase tiny dim">Password</span>
             <input
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={e => setPassword(e.target.value)}
@@ -65,7 +67,7 @@ export default function LoginPage() {
             <Icon name="sparkle" size={12} /> {loading ? 'Signing in…' : 'Sign in'}
           </button>
           <div className="mono dim" style={{ fontSize: 10.5, textAlign: 'center', marginTop: 6 }}>
-            Demo: will@sterling.app · sterling123
+            New here? <a href="/signup" style={{ color: 'inherit', textDecoration: 'underline' }}>Create an account</a>
           </div>
         </form>
       </div>
