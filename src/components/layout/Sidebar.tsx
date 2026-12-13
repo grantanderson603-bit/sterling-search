@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from '../ui/Icon';
-import { SEED_ITEMS, SEED_TOPICS, SEED_MEMORIES, SEED_SPACES } from '@/lib/seed-data';
+import { SEED_TOPICS, SEED_MEMORIES, SEED_SPACES } from '@/lib/seed-data';
 
 interface NavItem {
   id: string;
@@ -26,7 +27,7 @@ const SIDEBAR: NavGroup[] = [
     { id: 'upload',   label: 'Upload',                icon: 'upload', href: '#upload' },
   ]},
   { group: 'Find', items: [
-    { id: 'library',  label: 'Library',      icon: 'library',  href: '/library',  count: SEED_ITEMS.length },
+    { id: 'library',  label: 'Library',      icon: 'library',  href: '/library' },
     { id: 'topics',   label: 'Topics · AI',  icon: 'topics',   href: '/topics',   count: SEED_TOPICS.length },
     { id: 'filetype', label: 'By file type', icon: 'type',     href: '/filetype' },
     { id: 'ask',      label: 'Ask Sterling', icon: 'ask',      href: '#ask',      kbd: '⌘K' },
@@ -49,12 +50,22 @@ interface SidebarProps {
   onUpload?: () => void;
   onAsk?: () => void;
   collapsed?: boolean;
+  mobileOpen?: boolean;
+  onNavigate?: () => void;
 }
 
-export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed }: SidebarProps) {
+export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed, mobileOpen, onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const [me, setMe] = useState<{ name?: string | null; email?: string | null }>({});
+  useEffect(() => {
+    fetch('/api/auth/session')
+      .then(r => (r.ok ? r.json() : null))
+      .then(s => { if (s?.user) setMe({ name: s.user.name, email: s.user.email }); })
+      .catch(() => {});
+  }, []);
 
   const handleClick = (href: string, e: React.MouseEvent) => {
+    onNavigate?.();
     if (href === '#upload') { e.preventDefault(); onUpload?.(); }
     if (href === '#ask')    { e.preventDefault(); onAsk?.(); }
   };
@@ -65,7 +76,7 @@ export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed }: SidebarPro
   };
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
       <div className="sb-brand" onClick={onBrandClick}>
         <div className="sb-mark">S</div>
         <span className="sb-name">STERLING</span>
@@ -98,14 +109,14 @@ export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed }: SidebarPro
 
       <div style={{ flex: 1 }} />
       <div style={{ padding: '10px 16px', borderTop: '0.5px solid var(--line-soft)', display: collapsed ? 'none' : 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 24, height: 24, background: 'var(--bg-2)', border: '0.5px solid var(--line-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: 11, flexShrink: 0 }}>W</div>
+        <div style={{ width: 24, height: 24, background: 'var(--bg-2)', border: '0.5px solid var(--line-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: 11, flexShrink: 0 }}>{(me.name || me.email || '?').charAt(0).toUpperCase()}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 11.5, fontWeight: 500 }}>Will Sterling</div>
-          <div className="mono dim" style={{ fontSize: 10 }}>will@sterling.app · pro</div>
+          <div style={{ fontSize: 11.5, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.name || 'Signed in'}</div>
+          <div className="mono dim" style={{ fontSize: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.email}</div>
         </div>
-        <Link href="/settings">
-          <Icon name="settings" size={13} color="var(--ink-3)" />
-        </Link>
+        <a href="/api/auth/signout" className="mono dim" style={{ fontSize: 10, textDecoration: 'underline', color: 'inherit' }}>
+          Sign out
+        </a>
       </div>
     </aside>
   );

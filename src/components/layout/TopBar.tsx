@@ -26,9 +26,10 @@ interface TopBarProps {
   onUpload: () => void;
   onAsk: () => void;
   askOpen: boolean;
+  onMenu?: () => void;
 }
 
-export function TopBar({ query, setQuery, onCmd, onUpload, onAsk, askOpen }: TopBarProps) {
+export function TopBar({ query, setQuery, onCmd, onUpload, onAsk, askOpen, onMenu }: TopBarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -43,6 +44,9 @@ export function TopBar({ query, setQuery, onCmd, onUpload, onAsk, askOpen }: Top
 
   return (
     <div className="topbar">
+      <button className="tb-menu" onClick={onMenu} aria-label="Open menu">
+        <Icon name="list" size={16} />
+      </button>
       <div className="tb-crumbs">
         <Icon name="arrowL" size={12} color="var(--ink-3)" />
         {crumbs.map((c, i) => (
@@ -58,7 +62,8 @@ export function TopBar({ query, setQuery, onCmd, onUpload, onAsk, askOpen }: Top
         <Icon name="search" size={13} color="var(--ink-3)" />
         <input
           ref={inputRef}
-          placeholder='Search or ask — "guitar samples 96 BPM", "what did I save yesterday"…'
+          placeholder='Search your library…'
+          enterKeyHint="search"
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && query.trim()) handleSearch(); }}
@@ -67,10 +72,10 @@ export function TopBar({ query, setQuery, onCmd, onUpload, onAsk, askOpen }: Top
       </div>
       <div className="tb-right">
         <button className="tb-btn" onClick={onCmd}>
-          <Icon name="search" size={12} /> Command
+          <Icon name="search" size={12} /> <span className="tb-label">Command</span>
         </button>
         <button className="tb-btn" onClick={onUpload}>
-          <Icon name="upload" size={12} /> Save
+          <Icon name="upload" size={12} /> <span className="tb-label">Save</span>
         </button>
         <button className="tb-btn primary" onClick={onAsk}>
           <Icon name="sparkle" size={12} /> Ask {askOpen ? '·' : ''}
