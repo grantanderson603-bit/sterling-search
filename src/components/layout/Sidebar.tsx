@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '../ui/Icon';
-import { SEED_ITEMS, SEED_TOPICS, SEED_MEMORIES, SEED_SPACES } from '@/lib/seed-data';
+import { SEED_TOPICS, SEED_MEMORIES, SEED_SPACES } from '@/lib/seed-data';
 
 interface NavItem {
   id: string;
@@ -26,7 +26,7 @@ const SIDEBAR: NavGroup[] = [
     { id: 'upload',   label: 'Upload',                icon: 'upload', href: '#upload' },
   ]},
   { group: 'Find', items: [
-    { id: 'library',  label: 'Library',      icon: 'library',  href: '/library',  count: SEED_ITEMS.length },
+    { id: 'library',  label: 'Library',      icon: 'library',  href: '/library' },
     { id: 'topics',   label: 'Topics · AI',  icon: 'topics',   href: '/topics',   count: SEED_TOPICS.length },
     { id: 'filetype', label: 'By file type', icon: 'type',     href: '/filetype' },
     { id: 'ask',      label: 'Ask Sterling', icon: 'ask',      href: '#ask',      kbd: '⌘K' },
@@ -49,12 +49,15 @@ interface SidebarProps {
   onUpload?: () => void;
   onAsk?: () => void;
   collapsed?: boolean;
+  mobileOpen?: boolean;
+  onNavigate?: () => void;
 }
 
-export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed }: SidebarProps) {
+export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed, mobileOpen, onNavigate }: SidebarProps) {
   const pathname = usePathname();
 
   const handleClick = (href: string, e: React.MouseEvent) => {
+    onNavigate?.();
     if (href === '#upload') { e.preventDefault(); onUpload?.(); }
     if (href === '#ask')    { e.preventDefault(); onAsk?.(); }
   };
@@ -65,7 +68,7 @@ export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed }: SidebarPro
   };
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
       <div className="sb-brand" onClick={onBrandClick}>
         <div className="sb-mark">S</div>
         <span className="sb-name">STERLING</span>
@@ -103,9 +106,9 @@ export function Sidebar({ onBrandClick, onUpload, onAsk, collapsed }: SidebarPro
           <div style={{ fontSize: 11.5, fontWeight: 500 }}>Will Sterling</div>
           <div className="mono dim" style={{ fontSize: 10 }}>will@sterling.app · pro</div>
         </div>
-        <Link href="/settings">
-          <Icon name="settings" size={13} color="var(--ink-3)" />
-        </Link>
+        <a href="/api/auth/signout" className="mono dim" style={{ fontSize: 10, textDecoration: 'underline', color: 'inherit' }}>
+          Sign out
+        </a>
       </div>
     </aside>
   );

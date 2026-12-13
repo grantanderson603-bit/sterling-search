@@ -4,15 +4,7 @@ import { Icon } from '../ui/Icon';
 import { PageHeader } from '../ui/PageHeader';
 import { ItemCard } from '../items/ItemCard';
 import { Chip } from '../ui/Chip';
-import { SEED_ITEMS, SEED_TOPICS } from '@/lib/seed-data';
-
-const ITEMS_WITH_TIME = SEED_ITEMS.map((item, idx) => ({
-  ...item,
-  when: (() => {
-    const h = [2,3,4,6,7,8,10,12,14,20,22,26,28,30,40,46,52,58,70,74,76,86,90,96][idx] || 24;
-    return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
-  })(),
-}));
+import { useApi, toUiItem, toUiTopic, type UiItem, type UiTopic } from '@/lib/use-api';
 
 interface SearchProps {
   query: string;
@@ -20,23 +12,26 @@ interface SearchProps {
 }
 
 export function ScreenSearch({ query, onClose }: SearchProps) {
-  const q = query.toLowerCase();
-  const matches = ITEMS_WITH_TIME.filter(it =>
-    it.title.toLowerCase().includes(q) ||
-    it.tags.join(' ').toLowerCase().includes(q) ||
-    it.source.toLowerCase().includes(q)
+  const q = query.trim();
+  const { data, error, loading } = useApi<{ items: UiItem[]; topics: UiTopic[] }>(
+    q ? `/api/search?q=${encodeURIComponent(q)}` : null,
+    (j) => {
+      const json = j as { items?: unknown[]; topics?: unknown[] };
+      return {
+        items: (json.items || []).map(i => toUiItem(i as Parameters<typeof toUiItem>[0])),
+        topics: (json.topics || []).map(t => toUiTopic(t as Parameters<typeof toUiTopic>[0])),
+      };
+    },
   );
-  const topicMatches = SEED_TOPICS.filter(t =>
-    t.name.toLowerCase().includes(q) ||
-    t.subs.join(' ').toLowerCase().includes(q)
-  );
+  const matches = data?.items || [];
+  const topicMatches = data?.topics || [];
 
   return (
     <div className="page">
       <PageHeader
-        kicker={`Search · ${matches.length + topicMatches.length} results`}
+        kicker={loading ? 'Search · searching…' : `Search · ${matches.length + topicMatches.length} results`}
         title={`"${query}"`}
-        sub="across library · topics · memory · tabs · notes"
+        sub="across your library and topics"
         actions={
           <button className="btn ghost" onClick={onClose}>
             <Icon name="close" size={12} /> Clear
@@ -44,6 +39,8 @@ export function ScreenSearch({ query, onClose }: SearchProps) {
         }
       />
       <div className="page-body">
+        {error && <div className="empty-state">Search failed ({error}). Try again.</div>}
+        {!q && <div className="empty-state">Type in the search bar and press Enter.</div>}
         {topicMatches.length > 0 && (
           <>
             <div className="mono uppercase tiny dim" style={{ marginBottom: 10 }}>· Topics</div>
@@ -63,14 +60,16 @@ export function ScreenSearch({ query, onClose }: SearchProps) {
             </div>
           </>
         )}
-        <div className="mono uppercase tiny dim" style={{ marginBottom: 10 }}>· Items ({matches.length})</div>
-        <div className="lib-grid">
-          {matches.map(it => <ItemCard key={it.id} item={it} />)}
-        </div>
-        {matches.length === 0 && topicMatches.length === 0 && (
-          <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--ink-3)', fontFamily: 'var(--font-mono)' }}>
-            Nothing yet. Try asking the assistant — it can search the web.
-          </div>
+        {matches.length > 0 && (
+          <>
+            <div className="mono uppercase tiny dim" style={{ marginBottom: 10 }}>· Items ({matches.length})</div>
+            <div className="lib-grid">
+              {matches.map(it => <ItemCard key={it.id} item={it} />)}
+            </div>
+          </>
+        )}
+        {q && !loading && !error && matches.length === 0 && topicMatches.length === 0 && (
+          <div className="empty-state">Nothing in your library matches &ldquo;{q}&rdquo;.</div>
         )}
       </div>
     </div>

@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
 
 export default function LoginPage() {
@@ -10,7 +9,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('sterling123');
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,13 +16,18 @@ export default function LoginPage() {
     setErr('');
     const res = await signIn('credentials', { email, password, redirect: false });
     setLoading(false);
-    if (res?.error) setErr('Invalid email or password.');
-    else router.push('/');
+    if (res?.error) { setErr('Invalid email or password.'); return; }
+    // Go back to the page that sent us here (same-site paths only), with a full load
+    // so the middleware sees the new session cookie.
+    const cb = new URLSearchParams(window.location.search).get('callbackUrl') || '/';
+    let dest = '/';
+    try { const u = new URL(cb, window.location.origin); if (u.origin === window.location.origin) dest = u.pathname + u.search; } catch {}
+    window.location.assign(dest);
   };
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div style={{ width: 420, background: 'var(--paper)', border: '0.5px solid var(--line-soft)' }}>
+      <div style={{ width: '100%', maxWidth: 420, background: 'var(--paper)', border: '0.5px solid var(--line-soft)' }}>
         <div style={{ padding: '24px 28px', borderBottom: '0.5px solid var(--line-soft)', display: 'flex', alignItems: 'center', gap: 10 }}>
           <div className="sb-mark">S</div>
           <div>

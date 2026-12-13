@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { AskPanel } from './AskPanel';
@@ -28,6 +28,11 @@ export function AppShell({ children }: AppShellProps) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [query, setQuery] = useState('');
   const router = useRouter();
+  const pathname = usePathname();
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Close the phone menu whenever the page changes.
+  useEffect(() => { setNavOpen(false); }, [pathname]);
 
   // Sync theme attrs to <html>
   useEffect(() => {
@@ -60,8 +65,12 @@ export function AppShell({ children }: AppShellProps) {
           onBrandClick={() => router.push('/')}
           onUpload={() => setUploadOpen(true)}
           onAsk={() => setAskOpen(o => !o)}
+          mobileOpen={navOpen}
+          onNavigate={() => setNavOpen(false)}
         />
+        {navOpen && <div className="sb-scrim" onClick={() => setNavOpen(false)} />}
         <TopBar
+          onMenu={() => setNavOpen(o => !o)}
           query={query}
           setQuery={setQuery}
           onCmd={() => setCmdOpen(true)}
@@ -121,6 +130,7 @@ function TweaksPanel({ palette, setPalette, dark, setDark, sidebar, setSidebar, 
   if (!open) {
     return (
       <button
+        className="tweaks-btn"
         onClick={() => setOpen(true)}
         style={{
           position: 'fixed', bottom: 16, right: 16, zIndex: 999,

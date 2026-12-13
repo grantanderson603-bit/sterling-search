@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+import { ITEM_LIST_FIELDS } from '@/lib/items';
 
 const CreateItemSchema = z.object({
   title:       z.string().min(1),
@@ -29,11 +30,13 @@ export async function GET(req: NextRequest) {
   const items = await prisma.savedItem.findMany({
     where: {
       userId,
+      archivedAt: null,
       ...(type ? { type: type.toUpperCase() as never } : {}),
       ...(topic ? { topics: { has: topic } } : {}),
     },
     orderBy: { savedAt: 'desc' },
-    take: 100,
+    take: 200,
+    select: ITEM_LIST_FIELDS,
   });
   return NextResponse.json({ items });
 }
