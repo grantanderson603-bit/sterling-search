@@ -13,6 +13,7 @@ export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -63,11 +64,14 @@ export default function SignupPage() {
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span className="mono uppercase tiny dim">Email</span>
-            <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} />
+            <input type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span className="mono uppercase tiny dim">Password (8+ characters)</span>
-            <input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} style={inputStyle} />
+            <input type={showPw ? 'text' : 'password'} autoComplete="new-password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} style={inputStyle} />
+          </label>
+          <label className="mono dim" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, cursor: 'pointer' }}>
+            <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} /> Show password
           </label>
           {err && (
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--signal)' }}>{err}</div>

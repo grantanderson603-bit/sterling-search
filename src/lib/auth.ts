@@ -18,9 +18,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
         const user = await prisma.user.findUnique({ where: { email: String(credentials.email).trim().toLowerCase() } });
-        if (!user || !user.passwordHash) return null;
+        // Log only the reason, never the email or password, so failed sign-ins can be told apart.
+        if (!user) { console.warn('[auth] sign-in refused: no account with that email'); return null; }
+        if (!user.passwordHash) { console.warn('[auth] sign-in refused: account has no password'); return null; }
         const ok = await bcrypt.compare(String(credentials.password), user.passwordHash);
-        if (!ok) return null;
+        if (!ok) { console.warn('[auth] sign-in refused: password does not match'); return null; }
         return { id: user.id, email: user.email, name: user.name };
       },
     }),

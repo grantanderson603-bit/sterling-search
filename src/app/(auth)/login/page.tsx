@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -41,6 +42,9 @@ export default function LoginPage() {
             <input
               type="email"
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -50,13 +54,16 @@ export default function LoginPage() {
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span className="mono uppercase tiny dim">Password</span>
             <input
-              type="password"
+              type={showPw ? 'text' : 'password'}
               autoComplete="current-password"
               required
               value={password}
               onChange={e => setPassword(e.target.value)}
               style={{ height: 38, padding: '0 12px', border: '0.5px solid var(--line)', background: 'var(--bg)', fontFamily: 'var(--font-mono)', fontSize: 12, outline: 'none' }}
             />
+          </label>
+          <label className="mono dim" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10.5, cursor: 'pointer' }}>
+            <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} /> Show password
           </label>
           {err && (
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--signal)' }}>
