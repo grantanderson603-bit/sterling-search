@@ -1,31 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { Chip } from '../ui/Chip';
 import { PageHeader } from '../ui/PageHeader';
 import { ItemCard } from '../items/ItemCard';
 import { ItemRow } from '../items/ItemRow';
-import { SEED_ITEMS } from '@/lib/seed-data';
+import { useApi, toUiItem, type UiItem } from '@/lib/use-api';
 
-const FILTERS = [
+const FILTERS: { id: string; label: string; filter: (i: UiItem) => boolean }[] = [
   { id: 'all',        label: 'All',       filter: () => true },
-  { id: 'link',       label: 'Links',     filter: (i: typeof SEED_ITEMS[0]) => i.type === 'link' },
-  { id: 'pdf',        label: 'PDFs',      filter: (i: typeof SEED_ITEMS[0]) => i.type === 'pdf' },
-  { id: 'image',      label: 'Images',    filter: (i: typeof SEED_ITEMS[0]) => i.type === 'image' || i.type === 'screenshot' },
-  { id: 'video',      label: 'Video',     filter: (i: typeof SEED_ITEMS[0]) => i.type === 'video' },
-  { id: 'audio',      label: 'Audio',     filter: (i: typeof SEED_ITEMS[0]) => i.type === 'audio' },
-  { id: 'note',       label: 'Notes',     filter: (i: typeof SEED_ITEMS[0]) => i.type === 'note' },
+  { id: 'link',       label: 'Links',     filter: i => i.type === 'link' },
+  { id: 'pdf',        label: 'PDFs',      filter: i => i.type === 'pdf' },
+  { id: 'image',      label: 'Images',    filter: i => i.type === 'image' || i.type === 'screenshot' },
+  { id: 'video',      label: 'Video',     filter: i => i.type === 'video' },
+  { id: 'audio',      label: 'Audio',     filter: i => i.type === 'audio' },
+  { id: 'note',       label: 'Notes',     filter: i => i.type === 'note' },
 ];
 
-const ITEMS_WITH_TIME = SEED_ITEMS.map((item, idx) => ({
-  ...item,
-  when: (() => {
-    const hoursAgo = [2,3,4,6,7,8,10,12,14,20,22,26,28,30,40,46,52,58,70,74,76,86,90,96][idx] || 24;
-    if (hoursAgo < 24) return `${hoursAgo}h`;
-    return `${Math.round(hoursAgo / 24)}d`;
-  })(),
-}));
+function ago(iso?: string) {
+  if (!iso) return '';
+  const m = (Date.now() - new Date(iso).getTime()) / 60000;
+  if (m < 60) return `${Math.max(1, Math.round(m))}m ago`;
+  if (m < 60 * 24) return `${Math.round(m / 60)}h ago`;
+  return `${Math.round(m / 60 / 24)}d ago`;
+}
 
 export function ScreenLibrary({ view: viewProp, setView: setViewProp }: { view?: string; setView?: (v: string) => void }) {
   const [localView, setLocalView] = useState<'grid' | 'list'>('grid');
@@ -34,8 +32,15 @@ export function ScreenLibrary({ view: viewProp, setView: setViewProp }: { view?:
   const view = viewProp || localView;
   const setView = setViewProp || setLocalView;
 
+  const { data, error, loading } = useApi('/api/items', (j) =>
+    ((j as { items?: unknown[] }).items || []).map(i => toUiItem(i as Parameters<typeof toUiItem>[0])));
+  const all = useMemo(() => data || [], [data]);
+
   const filterFn = FILTERS.find(f => f.id === filter)?.filter || (() => true);
-  const items = ITEMS_WITH_TIME.filter(filterFn);
+  const items = all.filter(filterFn);
+  const sub = loading
+    ? 'loading your library…'
+    : `${all.length} item${all.length === 1 ? '' : 's'} · sorted by date${all[0] ? ` · last save ${ago(all[0].savedAt)}` : ''}`;
 
   return (
     <div className="page">
@@ -43,7 +48,7 @@ export function ScreenLibrary({ view: viewProp, setView: setViewProp }: { view?:
         kicker="Library"
         title="Everything you've"
         em="kept."
-        sub={`${SEED_ITEMS.length} items · sorted by date · last save 2h ago`}
+        sub={sub}
         actions={
           <>
             <button className="btn ghost"><Icon name="filter" size={12} /> Filter</button>
@@ -54,7 +59,7 @@ export function ScreenLibrary({ view: viewProp, setView: setViewProp }: { view?:
 
       <div className="filter-rail">
         {FILTERS.map(f => {
-          const count = SEED_ITEMS.filter(f.filter).length;
+          const count = all.filter(f.filter).length;
           return (
             <button
               key={f.id}
@@ -79,7 +84,15 @@ export function ScreenLibrary({ view: viewProp, setView: setViewProp }: { view?:
       </div>
 
       <div className="page-body">
-        {view === 'grid' ? (
+        {error ? (
+          <div className="empty-state">Couldn&apos;t load your library ({error}). Try refreshing.</div>
+        ) : loading ? (
+          <div className="empty-state">Loading…</div>
+        ) : items.length === 0 ? (
+          <div className="empty-state">
+            {all.length === 0 ? 'Nothing saved yet. Use Save (top right) to add your first item.' : 'No items of this type yet.'}
+          </div>
+        ) : view === 'grid' ? (
           <div className="lib-grid">
             {items.map(it => <ItemCard key={it.id} item={it} />)}
           </div>

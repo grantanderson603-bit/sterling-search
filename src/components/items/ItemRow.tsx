@@ -32,7 +32,7 @@ function timeAgo(date: Date | string): string {
 export function ItemRow({ item, onOpen }: { item: Item; onOpen?: (item: Item) => void }) {
   const typeLabel = TYPE_LABELS[item.type] || 'DOC';
   const when = item.when || (item.savedAt ? timeAgo(item.savedAt) : '');
-  const topicName = SEED_TOPICS.find(t => t.id === item.topics?.[0])?.name || '';
+  const topicName = SEED_TOPICS.find(t => t.id === item.topics?.[0])?.name || (item.topics?.[0] || '').replace(/-/g, ' ');
 
   return (
     <div className="lib-row" onClick={() => onOpen?.(item)}>
